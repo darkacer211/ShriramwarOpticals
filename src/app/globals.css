@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #ffffff;
+  --bg-surface: #f7f7f5;
+  --bg-recessed: #efefec;
+  --ink: #1C1917;
+  --ink-muted: #57534E;
+  --hairline: rgba(28, 25, 23, 0.1);
+}
+
+@theme inline {
+  --color-obsidian: #1C1917;
+  --color-charcoal: #141210;
+  --color-alabaster: #ffffff;
+  --color-stone-warm: #f7f7f5;
+  --color-sand: #efefec;
+  --color-taupe: #a59379;
+  --color-brass: #b08d3c;
+  --color-brass-deep: #57534E;
+  --color-muted: #57534E;
+  --font-sans: var(--font-dm-sans), system-ui, -apple-system, sans-serif;
+  --font-serif: var(--font-cormorant), Georgia, serif;
+}
+
+html {
+  background-color: #ffffff;
+  color: var(--ink);
+  font-size: 16.5px;
+  scroll-behavior: auto;
+}
+
+body {
+  background-color: #ffffff;
+  color: var(--ink);
+  font-family: var(--font-dm-sans), system-ui, sans-serif;
+  font-weight: 400;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Warm luxury editorial heading styling */
+h1, h2, h3, .font-serif {
+  font-family: var(--font-cormorant), Georgia, serif;
+  letter-spacing: -0.02em;
+}
+
+::selection {
+  background: var(--ink);
+  color: #ffffff;
+}
+
+/* Minimal hairline scrollbar */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: #ffffff;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #c5bdb3;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #1C1917;
+}
