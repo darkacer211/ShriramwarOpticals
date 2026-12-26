@@ -71,7 +71,10 @@ export default async function RootLayout({
       lang="en"
       className={`${cormorant.variable} ${dmSans.variable} ${plusJakarta.variable} ${ibmPlexMono.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col bg-white font-sans font-normal text-[#1C1917]">
+      <body
+        suppressHydrationWarning
+        className="flex min-h-full flex-col bg-white font-sans font-normal text-[#1C1917]"
+      >
         <SmoothScroll>
           <StoreProvider>
             <CartProvider initialCart={initialCart}>

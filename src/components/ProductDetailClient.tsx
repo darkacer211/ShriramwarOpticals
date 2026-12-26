@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Check,
@@ -16,17 +16,33 @@ import {
   Sun,
   Truck,
 } from "lucide-react";
-import { formatINR, formatMoney } from "@/lib/format";
-import { LENS_PACKAGES } from "@/lib/shopify/mock-data";
+import { formatMoney } from "@/lib/format";
+import {
+  calculateLensQuote,
+  type LensPricingConfig,
+} from "@/lib/shopify/lens-pricing";
 import type { Product } from "@/lib/shopify/types";
 import { useCart } from "./CartProvider";
+import {
+  EMPTY_PRESCRIPTION,
+  PrescriptionForm,
+  prescriptionToAttributes,
+  type PrescriptionData,
+} from "./PrescriptionForm";
 import { useStore } from "./StoreProvider";
 
-export function ProductDetailClient({ product }: { product: Product }) {
+export function ProductDetailClient({
+  product,
+  lensPricing,
+}: {
+  product: Product;
+  lensPricing: LensPricingConfig;
+}) {
   const { addItem, isPending } = useCart();
   const { isWishlisted, toggleWishlist } = useStore();
   const [variantIdx, setVariantIdx] = useState(0);
-  const [lensIdx, setLensIdx] = useState(0);
+  const [rxData, setRxData] = useState<PrescriptionData>(EMPTY_PRESCRIPTION);
+  const [showLensDetails, setShowLensDetails] = useState(false);
   const [activeImage, setActiveImage] = useState(
     product.variants[0]?.image?.url || product.featuredImage.url
   );
@@ -39,8 +55,31 @@ export function ProductDetailClient({ product }: { product: Product }) {
   );
   const currency = (variant?.price || product.priceRange.minVariantPrice)
     .currencyCode;
-  const selectedLens = LENS_PACKAGES[lensIdx];
-  const lensAddon = selectedLens?.priceAdd ?? 0;
+
+  const lensQuote = useMemo(
+    () =>
+      calculateLensQuote(
+        lensPricing,
+        {
+          material: rxData.noPower ? null : rxData.material,
+          design: rxData.noPower ? null : rxData.design,
+          coatings: rxData.coatings,
+        },
+        rxData.noPower
+          ? undefined
+          : {
+              rightDvSph: rxData.rightDv.sph,
+              rightDvCyl: rxData.rightDv.cyl,
+              leftDvSph: rxData.leftDv.sph,
+              leftDvCyl: rxData.leftDv.cyl,
+              rightAddSph: rxData.rightAdd.sph,
+              leftAddSph: rxData.leftAdd.sph,
+            }
+      ),
+    [lensPricing, rxData]
+  );
+
+  const lensAddon = lensQuote.total;
   const unitTotal = basePrice + lensAddon;
   const compareAt = variant?.compareAtPrice;
   const saved = isWishlisted(product.id);
@@ -61,11 +100,9 @@ export function ProductDetailClient({ product }: { product: Product }) {
 
   const handleAdd = () => {
     if (!variant) return;
-    const attributes = selectedLens
-      ? [{ key: "Lens Package", value: selectedLens.label }]
-      : undefined;
+    const attributes = prescriptionToAttributes(rxData, lensQuote);
     addItem(variant.id, quantity, {
-      attributes,
+      attributes: attributes.length ? attributes : undefined,
       lensAddonPrice: lensAddon,
     });
   };
@@ -161,7 +198,7 @@ export function ProductDetailClient({ product }: { product: Product }) {
 
       <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
         {/* Gallery */}
-        <div className="flex flex-col gap-4 lg:col-span-7">
+        <div className="flex flex-col gap-4 lg:col-span-6">
           <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#f7f7f5] md:aspect-[4/4.6]">
             <AnimatePresence mode="wait">
               <motion.div
@@ -177,7 +214,7 @@ export function ProductDetailClient({ product }: { product: Product }) {
                   alt={product.title}
                   fill
                   priority
-                  sizes="(max-width: 1024px) 100vw, 58vw"
+                  sizes="(max-width: 1024px) 100vw, 50vw"
                   className="object-cover"
                 />
               </motion.div>
@@ -211,7 +248,7 @@ export function ProductDetailClient({ product }: { product: Product }) {
         </div>
 
         {/* Sticky Purchase Panel */}
-        <div className="lg:col-span-5">
+        <div className="lg:col-span-6">
           <div className="lg:sticky lg:top-28">
             <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#57534E]">
               <Link
@@ -264,6 +301,11 @@ export function ProductDetailClient({ product }: { product: Product }) {
                   {formatMoney(compareAt)}
                 </span>
               )}
+              {lensAddon > 0 && (
+                <span className="text-xs text-[#57534E]">
+                  (Frame {formatMoney({ amount: basePrice.toFixed(2), currencyCode: currency })} + Lenses {formatMoney({ amount: lensAddon.toFixed(2), currencyCode: currency })})
+                </span>
+              )}
               {variant?.availableForSale && (
                 <span className="ml-auto inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-800">
                   <Check className="h-3.5 w-3.5" /> In Stock
@@ -307,47 +349,57 @@ export function ProductDetailClient({ product }: { product: Product }) {
               </div>
             </div>
 
-            {/* Lens Package Selector (INR) */}
+            {/* Collapsible Lens Prescription Card ("Lens Details") */}
             <div className="mt-7 border-t border-[#1C1917]/10 pt-6">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#57534E]">
-                Select Lens Package
-              </p>
-              <div className="mt-3 space-y-2.5">
-                {LENS_PACKAGES.map((pkg, idx) => {
-                  const active = idx === lensIdx;
-                  return (
-                    <button
-                      key={pkg.id}
-                      type="button"
-                      onClick={() => setLensIdx(idx)}
-                      className={`flex w-full items-start justify-between border p-3.5 text-left transition-colors ${
-                        active
-                          ? "border-[#1C1917] bg-[#f7f7f5]"
-                          : "border-[#1C1917]/15 hover:border-[#1C1917]/45"
-                      }`}
-                    >
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-semibold text-[#1C1917]">
-                            {pkg.label}
-                          </span>
-                          {pkg.badge && (
-                            <span className="bg-[#1C1917] px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-white">
-                              {pkg.badge}
-                            </span>
-                          )}
-                        </div>
-                        <p className="mt-1 text-xs leading-snug text-[#57534E]">
-                          {pkg.description}
-                        </p>
-                      </div>
-                      <span className="ml-3 shrink-0 text-xs font-semibold text-[#1C1917]">
-                        {pkg.priceAdd === 0 ? "Free" : `+${formatINR(pkg.priceAdd)}`}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+              <button
+                type="button"
+                onClick={() => setShowLensDetails((prev) => !prev)}
+                className="flex w-full items-center justify-between border border-[#1C1917]/25 bg-[#f7f7f5] px-4 py-3.5 text-left transition-colors hover:border-[#1C1917]"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1C1917]">
+                    Lens Details
+                  </span>
+                  {rxData.noPower && (
+                    <span className="border border-[#1C1917]/25 bg-white px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#1C1917]">
+                      No Power
+                    </span>
+                  )}
+                  {lensAddon > 0 && (
+                    <span className="bg-[#1C1917] px-2 py-0.5 text-[10px] font-semibold tracking-[0.08em] text-white">
+                      +{formatMoney({ amount: lensAddon.toFixed(2), currencyCode: currency })}
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-2 text-[11px] font-medium text-[#57534E]">
+                  <span className="hidden sm:inline">
+                    {showLensDetails ? "Hide" : "Power & Lens Options"}
+                  </span>
+                  <ChevronDown
+                    className={`h-4 w-4 text-[#1C1917] transition-transform duration-200 ${
+                      showLensDetails ? "rotate-180" : ""
+                    }`}
+                  />
+                </div>
+              </button>
+
+              <AnimatePresence initial={false}>
+                {showLensDetails && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.28 }}
+                    className="overflow-hidden pt-3"
+                  >
+                    <PrescriptionForm
+                      pricing={lensPricing}
+                      value={rxData}
+                      onChange={setRxData}
+                    />
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
 
             {/* Quantity + Add to Bag */}

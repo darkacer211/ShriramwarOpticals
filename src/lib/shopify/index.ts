@@ -17,6 +17,12 @@ import {
 import type { Collection, Product } from "./types";
 
 export { getStorefrontStatus, isShopifyConfigured } from "./config";
+export {
+  calculateLensQuote,
+  DEFAULT_LENS_PRICING,
+  getLensPricingConfig,
+} from "./lens-pricing";
+export type * from "./lens-pricing";
 export type * from "./types";
 
 export async function getProducts(options?: {

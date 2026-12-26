@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -19,22 +19,63 @@ import { cn } from "@/lib/format";
 import { useCart } from "./CartProvider";
 import { useStore } from "./StoreProvider";
 
+function EyeglassesMark() {
+  return (
+    <Image
+      src="/images/logo-specs-gold.png"
+      alt=""
+      width={256}
+      height={113}
+      priority
+      className="shriramwar-wordmark__glasses"
+    />
+  );
+}
+
 export function Navbar() {
   const pathname = usePathname();
   const isHome = pathname === "/";
   const { cart, openCart, openSearch } = useCart();
   const { wishlistIds, openEyeTest, openAccount } = useStore();
 
+  const headerRef = useRef<HTMLElement>(null);
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+    const updateHeader = () => {
+      setScrolled(window.scrollY > 40);
+
+      const header = headerRef.current;
+      if (!header) return;
+
+      if (!isHome || mobileOpen || activeMenu) {
+        header.style.transform = "";
+        header.style.pointerEvents = "";
+        return;
+      }
+
+      const headerHeight = header.offsetHeight;
+      // Stay pinned for the 1st screen (100vh); after scrolling past 1st page, scroll away 1:1 by the bar's own height
+      const hideOffset = Math.min(
+        headerHeight,
+        Math.max(0, window.scrollY - window.innerHeight)
+      );
+
+      header.style.transform =
+        hideOffset > 0 ? `translate3d(0, -${hideOffset}px, 0)` : "";
+      header.style.pointerEvents = hideOffset >= headerHeight ? "none" : "";
+    };
+
+    updateHeader();
+    window.addEventListener("scroll", updateHeader, { passive: true });
+    window.addEventListener("resize", updateHeader, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", updateHeader);
+      window.removeEventListener("resize", updateHeader);
+    };
+  }, [isHome, mobileOpen, activeMenu]);
 
   const overHero = isHome && !scrolled && !mobileOpen && !activeMenu;
   const count = cart?.totalQuantity ?? 0;
@@ -42,22 +83,21 @@ export function Navbar() {
   return (
     <>
       <header
+        ref={headerRef}
         onMouseLeave={() => setActiveMenu(null)}
         className={cn(
-          "fixed inset-x-0 top-0 z-50 transition-all duration-400",
-          overHero
-            ? "bg-transparent text-[#1C1917]"
-            : "border-b border-[#1C1917]/10 bg-white/94 text-[#1C1917] backdrop-blur-xl"
+          "shriramwar-header",
+          overHero ? "shriramwar-header--transparent" : "shriramwar-header--solid"
         )}
       >
-        <div className="relative mx-auto flex h-[66px] max-w-[1440px] items-center justify-between gap-2 px-3.5 sm:px-6 lg:h-[90px] lg:gap-4 lg:px-10">
-          {/* Left: Mobile toggle + Logo (left of Sunglasses) + Desktop categories */}
-          <div className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-3.5 xl:gap-5">
+        <div className="shriramwar-header__inner">
+          {/* LEFT: Mobile menu toggle + Golden logo inside chocolate badge + Nav links */}
+          <div className="shriramwar-header__left">
             <button
               type="button"
               onClick={() => setMobileOpen((v) => !v)}
               aria-label="Toggle navigation menu"
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#1C1917]/25 lg:hidden"
+              className="shriramwar-menu-btn"
             >
               {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
@@ -65,19 +105,19 @@ export function Navbar() {
             <Link
               href="/"
               aria-label={siteConfig.name}
-              className="shrink-0"
+              className="shriramwar-logo-badge"
             >
               <Image
                 src={siteConfig.logo}
-                alt=""
+                alt={`${siteConfig.name} logo`}
                 width={383}
                 height={266}
                 priority
-                className="h-9 w-auto object-contain sm:h-11 lg:h-[68px]"
+                className="shriramwar-logo-badge__img"
               />
             </Link>
 
-            <nav className="hidden items-center gap-3 xl:gap-4 lg:flex" aria-label="Primary categories">
+            <nav className="shriramwar-nav" aria-label="Primary categories">
               {siteConfig.megaMenu.map((item) => {
                 const active = pathname.startsWith(item.href);
                 const open = activeMenu === item.label;
@@ -90,8 +130,8 @@ export function Navbar() {
                     <Link
                       href={item.href}
                       className={cn(
-                        "inline-flex items-center gap-0.5 whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.12em] transition-opacity",
-                        active || open ? "text-[#1C1917] opacity-100" : "text-[#57534E] hover:text-[#1C1917]"
+                        "shriramwar-nav__link",
+                        (active || open) && "shriramwar-nav__link--active"
                       )}
                     >
                       <span>{item.label}</span>
@@ -108,41 +148,45 @@ export function Navbar() {
             </nav>
           </div>
 
-          {/* Center Brand Name: compact centered on mobile; slides from right-of-hero to dead-center on desktop */}
+          {/* CENTER: Luxury editorial serif wordmark — rests right of hero animation at top, glides smoothly to dead-center on scroll */}
           <Link
             href="/"
+            aria-label={siteConfig.name}
             className={cn(
-              "min-w-0 truncate text-center font-serif text-[16px] font-semibold tracking-[0.06em] text-[#1C1917] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] sm:text-[21px] sm:tracking-[0.16em] lg:absolute lg:left-1/2 lg:whitespace-nowrap lg:text-[26px] lg:tracking-[0.24em] xl:text-[28px]",
-              overHero
-                ? "lg:translate-x-[calc(-50%+10vw)] xl:translate-x-[calc(-50%+135px)]"
-                : "lg:-translate-x-1/2"
+              "shriramwar-wordmark",
+              overHero ? "shriramwar-wordmark--hero" : "shriramwar-wordmark--centered"
             )}
           >
-            {siteConfig.name}
+            <EyeglassesMark />
+            <span className="shriramwar-wordmark__row">
+              <span aria-hidden="true" className="shriramwar-wordmark__line" />
+              <span className="shriramwar-wordmark__text">
+                <span className="shriramwar-wordmark__primary">Shriramwar</span>
+                <span className="shriramwar-wordmark__secondary">Opticals</span>
+              </span>
+              <span aria-hidden="true" className="shriramwar-wordmark__line" />
+            </span>
           </Link>
 
-          {/* Right: Utilities (mobile shows Search + Bag; Wishlist & Account live inside mobile drawer) */}
-          <div className="flex shrink-0 items-center justify-end gap-1.5 sm:gap-2.5">
+          {/* RIGHT: Search, Wishlist, Account, Shopping Bag */}
+          <div className="shriramwar-header__right">
             <button
               type="button"
               onClick={openSearch}
               aria-label="Search brands and eyewear"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#1C1917]/20 text-[#1C1917] transition-colors hover:border-[#1C1917] hover:bg-[#1C1917]/5 xl:w-auto xl:gap-2 xl:px-3"
+              className="shriramwar-util-btn"
             >
-              <Search className="h-[15px] w-[15px]" strokeWidth={1.7} />
-              <span className="hidden text-[11px] font-semibold uppercase tracking-[0.13em] xl:inline">
-                Search
-              </span>
+              <Search className="h-[16px] w-[16px]" strokeWidth={1.65} />
             </button>
 
             <Link
               href="/wishlist"
               aria-label="Saved wishlist"
-              className="relative hidden h-9 w-9 items-center justify-center rounded-full text-[#1C1917] transition-colors hover:bg-[#1C1917]/10 lg:inline-flex"
+              className="shriramwar-util-btn"
             >
-              <Heart className="h-[17px] w-[17px]" strokeWidth={1.7} />
+              <Heart className="h-[16px] w-[16px]" strokeWidth={1.65} />
               {wishlistIds.length > 0 && (
-                <span className="absolute right-0.5 top-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#1C1917] px-1 text-[9px] font-semibold text-white">
+                <span className="shriramwar-util-badge">
                   {wishlistIds.length}
                 </span>
               )}
@@ -152,24 +196,24 @@ export function Navbar() {
               type="button"
               onClick={openAccount}
               aria-label="Account sign in"
-              className="hidden h-9 w-9 items-center justify-center rounded-full text-[#1C1917] transition-colors hover:bg-[#1C1917]/10 lg:inline-flex"
+              className="shriramwar-util-btn hidden sm:inline-flex"
             >
-              <User className="h-[17px] w-[17px]" strokeWidth={1.7} />
+              <User className="h-[16px] w-[16px]" strokeWidth={1.65} />
             </button>
 
             <button
               type="button"
               onClick={openCart}
               aria-label="Open shopping bag"
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#1C1917]/30 px-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#1C1917] transition-colors hover:bg-[#1C1917] hover:text-white sm:px-3.5"
+              className="shriramwar-bag-btn"
             >
-              <ShoppingBag className="h-[14px] w-[14px]" strokeWidth={1.7} />
+              <ShoppingBag className="h-[14px] w-[14px]" strokeWidth={1.65} />
               <span>{count}</span>
             </button>
           </div>
         </div>
 
-        {/* Clean Desktop Mega Menu */}
+        {/* Desktop Mega Menu Dropdown */}
         <AnimatePresence>
           {activeMenu && (
             <motion.div
@@ -177,14 +221,14 @@ export function Navbar() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.2 }}
-              className="hidden border-t border-[#1C1917]/10 bg-white lg:block"
+              className="shriramwar-megamenu hidden lg:block"
             >
               <div className="mx-auto flex max-w-[1440px] gap-16 px-10 py-9">
                 {siteConfig.megaMenu
                   .find((m) => m.label === activeMenu)
                   ?.groups.map((group) => (
                     <div key={group.heading} className="min-w-[170px]">
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#57534E]">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#70401F]">
                         {group.heading}
                       </p>
                       <ul className="mt-4 space-y-2.5 text-sm font-normal">
@@ -193,7 +237,7 @@ export function Navbar() {
                             <Link
                               href={link.href}
                               onClick={() => setActiveMenu(null)}
-                              className="text-[#57534E] transition-colors hover:text-[#1C1917]"
+                              className="text-[#57534E] transition-colors hover:text-[#211710]"
                             >
                               {link.label}
                             </Link>
@@ -203,14 +247,14 @@ export function Navbar() {
                     </div>
                   ))}
 
-                <div className="ml-auto flex flex-col justify-center gap-3 border-l border-[#1C1917]/10 pl-10">
+                <div className="ml-auto flex flex-col justify-center gap-3 border-l border-[#382113]/12 pl-10">
                   <button
                     type="button"
                     onClick={() => {
                       setActiveMenu(null);
                       openEyeTest();
                     }}
-                    className="bg-[#1C1917] px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-white transition-colors hover:bg-[#3a332d]"
+                    className="bg-[#382113] px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#f6efe4] transition-colors hover:bg-[#211710]"
                   >
                     Book In-Store Eye Test
                   </button>
@@ -219,7 +263,7 @@ export function Navbar() {
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => setActiveMenu(null)}
-                    className="border border-[#1C1917]/25 px-5 py-2.5 text-center text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1C1917] transition-colors hover:border-[#1C1917]"
+                    className="border border-[#382113]/30 px-5 py-2.5 text-center text-[11px] font-semibold uppercase tracking-[0.14em] text-[#211710] transition-colors hover:border-[#382113]"
                   >
                     Get Directions
                   </a>
@@ -237,7 +281,7 @@ export function Navbar() {
             initial={{ opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -12 }}
-            className="fixed inset-0 z-40 flex flex-col justify-between overflow-y-auto bg-white px-6 pb-10 pt-24 text-[#1C1917] lg:hidden"
+            className="fixed inset-0 z-40 flex flex-col justify-between overflow-y-auto bg-[#f6f1e9] px-6 pb-10 pt-24 text-[#211710] lg:hidden"
           >
             <nav className="flex flex-col gap-4">
               {siteConfig.nav.map((item) => (
@@ -245,7 +289,7 @@ export function Navbar() {
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileOpen(false)}
-                  className="border-b border-[#1C1917]/10 pb-3.5 font-serif text-3xl font-medium tracking-[-0.02em]"
+                  className="border-b border-[#382113]/12 pb-3.5 font-serif text-3xl font-medium tracking-[-0.02em]"
                 >
                   {item.label}
                 </Link>
@@ -253,10 +297,10 @@ export function Navbar() {
               <Link
                 href="/wishlist"
                 onClick={() => setMobileOpen(false)}
-                className="flex items-center justify-between border-b border-[#1C1917]/10 pb-3.5 font-serif text-3xl font-medium tracking-[-0.02em]"
+                className="flex items-center justify-between border-b border-[#382113]/12 pb-3.5 font-serif text-3xl font-medium tracking-[-0.02em]"
               >
                 <span>Wishlist</span>
-                <span className="font-sans text-sm font-semibold text-[#57534E]">
+                <span className="font-sans text-sm font-semibold text-[#70401F]">
                   {wishlistIds.length}
                 </span>
               </Link>
@@ -266,7 +310,7 @@ export function Navbar() {
                   setMobileOpen(false);
                   openAccount();
                 }}
-                className="border-b border-[#1C1917]/10 pb-3.5 text-left font-serif text-3xl font-medium tracking-[-0.02em]"
+                className="border-b border-[#382113]/12 pb-3.5 text-left font-serif text-3xl font-medium tracking-[-0.02em]"
               >
                 Account
               </button>
@@ -279,7 +323,7 @@ export function Navbar() {
                   setMobileOpen(false);
                   openEyeTest();
                 }}
-                className="w-full bg-[#1C1917] px-4 py-3.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-white"
+                className="w-full bg-[#382113] px-4 py-3.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#f6efe4]"
               >
                 Book In-Store Eye Test
               </button>
@@ -287,7 +331,7 @@ export function Navbar() {
                 href={siteConfig.mapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full border border-[#1C1917]/30 px-4 py-3.5 text-center text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1C1917]"
+                className="w-full border border-[#382113]/30 px-4 py-3.5 text-center text-[11px] font-semibold uppercase tracking-[0.14em] text-[#211710]"
               >
                 Open Store Map
               </a>

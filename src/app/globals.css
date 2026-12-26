@@ -40,6 +40,29 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Warm brown custom cursor with crisp white outline (matches Shriramwar Opticals palette) */
+@media (pointer: fine) {
+  html,
+  body {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cpath d='M5 3L5 21.5L10.1 17L12.6 22.8L15.4 21.6L12.9 15.8L19.4 15.4L5 3Z' fill='%232e1608' stroke='%23ffffff' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") 5 3, auto;
+  }
+
+  a,
+  button,
+  [role="button"],
+  [role="tab"],
+  select,
+  summary,
+  label[for] {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cpath d='M5 3L5 21.5L10.1 17L12.6 22.8L15.4 21.6L12.9 15.8L19.4 15.4L5 3Z' fill='%23593118' stroke='%23ffffff' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") 5 3, pointer;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]),
+  textarea {
+    cursor: text;
+  }
+}
+
 /* Warm luxury editorial heading styling */
 h1, h2, h3, .font-serif {
   font-family: var(--font-cormorant), Georgia, serif;
@@ -67,4 +90,500 @@ h1, h2, h3, .font-serif {
 
 ::-webkit-scrollbar-thumb:hover {
   background: #1C1917;
+}
+
+/* ==========================================================================
+   Shriramwar Opticals — Luxury Header & Brand Wordmark
+   Scoped strictly to the header component inside @layer components so
+   Tailwind responsive utilities work predictably alongside custom classes.
+   ========================================================================== */
+
+@layer components {
+.shriramwar-header {
+  --sw-chocolate: #382113;
+  --sw-ink: #211710;
+  --sw-secondary: #70401F;
+  --sw-gold-muted: #A98239;
+  --sw-gold-logo: #D6AD42;
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  z-index: 50;
+  color: var(--sw-ink);
+  transition: background-color 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+}
+
+.shriramwar-header--transparent {
+  background-color: transparent;
+  border-bottom: 1px solid transparent;
+}
+
+.shriramwar-header--solid {
+  background-color: #f6f1e9;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom: 1px solid rgba(56, 33, 19, 0.12);
+  box-shadow: 0 2px 18px rgba(33, 23, 16, 0.06);
+}
+
+.shriramwar-header__inner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  max-width: 1560px;
+  height: 66px;
+  margin-inline: auto;
+  padding-inline: 10px;
+}
+
+.shriramwar-header__left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex-shrink: 0;
+  z-index: 2;
+}
+
+.shriramwar-header__right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  flex-shrink: 0;
+  z-index: 2;
+}
+
+/* Deep chocolate rounded logo badge */
+.shriramwar-logo-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 50px;
+  height: 36px;
+  padding: 4px 5px;
+  background: linear-gradient(180deg, #3f2616 0%, #382113 100%);
+  border: 1px solid rgba(214, 173, 66, 0.38);
+  border-radius: 9px;
+  box-shadow:
+    0 3px 10px rgba(33, 23, 16, 0.16),
+    inset 0 1px 0 rgba(214, 173, 66, 0.12);
+  flex-shrink: 0;
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.shriramwar-logo-badge:hover {
+  border-color: rgba(214, 173, 66, 0.65);
+  box-shadow:
+    0 6px 16px rgba(33, 23, 16, 0.22),
+    inset 0 1px 0 rgba(214, 173, 66, 0.2);
+}
+
+.shriramwar-logo-badge__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Desktop navigation links */
+.shriramwar-nav {
+  display: none;
+  align-items: center;
+  gap: 10px;
+}
+
+.shriramwar-nav__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+  font-family: var(--font-dm-sans), system-ui, sans-serif;
+  font-size: 9.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+  color: var(--sw-ink);
+  opacity: 0.8;
+  transition: opacity 0.2s ease, color 0.2s ease;
+}
+
+.shriramwar-nav__link:hover,
+.shriramwar-nav__link--active {
+  color: var(--sw-secondary);
+  opacity: 1;
+}
+
+/* Centered editorial serif wordmark */
+.shriramwar-wordmark {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  line-height: 1;
+  min-width: 0;
+  flex-shrink: 1;
+  z-index: 1;
+}
+
+.shriramwar-wordmark__glasses {
+  width: 30px;
+  height: auto;
+  object-fit: contain;
+  margin-bottom: 3px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 1px 1.5px rgba(56, 33, 19, 0.22));
+}
+
+.shriramwar-wordmark__row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.shriramwar-wordmark__line {
+  display: none;
+  height: 1px;
+  width: 18px;
+  flex-shrink: 0;
+  background-color: var(--sw-gold-muted);
+  opacity: 0.85;
+}
+
+.shriramwar-wordmark__text {
+  display: inline-flex;
+  align-items: baseline;
+  white-space: nowrap;
+  font-family: var(--font-cormorant), Georgia, serif;
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1;
+}
+
+.shriramwar-wordmark__primary {
+  color: var(--sw-ink);
+}
+
+.shriramwar-wordmark__secondary {
+  color: var(--sw-secondary);
+  margin-left: 0.22em;
+}
+
+/* Right utility icon buttons */
+.shriramwar-util-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  color: var(--sw-ink);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.shriramwar-util-btn:hover {
+  background-color: rgba(56, 33, 19, 0.08);
+  color: var(--sw-secondary);
+}
+
+.shriramwar-util-badge {
+  position: absolute;
+  top: 0px;
+  right: 0px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 15px;
+  height: 15px;
+  padding-inline: 4px;
+  border-radius: 9999px;
+  background-color: var(--sw-chocolate);
+  color: #f6efe4;
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.shriramwar-bag-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 30px;
+  padding-inline: 8px;
+  border-radius: 9999px;
+  border: 1px solid rgba(56, 33, 19, 0.28);
+  color: var(--sw-ink);
+  font-family: var(--font-dm-sans), system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.shriramwar-bag-btn:hover {
+  background-color: var(--sw-chocolate);
+  border-color: var(--sw-chocolate);
+  color: #f6efe4;
+}
+
+.shriramwar-menu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  border: 1px solid rgba(56, 33, 19, 0.24);
+  color: var(--sw-ink);
+  flex-shrink: 0;
+}
+
+/* Small phones >= 420px */
+@media (min-width: 420px) {
+  .shriramwar-logo-badge {
+    width: 64px;
+    height: 44px;
+  }
+
+  .shriramwar-wordmark__text {
+    font-size: 18px;
+  }
+
+  .shriramwar-wordmark__glasses {
+    width: 36px;
+    height: auto;
+  }
+}
+
+/* Tablet portrait >= 640px */
+@media (min-width: 640px) {
+  .shriramwar-header__inner {
+    height: 76px;
+    padding-inline: 24px;
+  }
+
+  .shriramwar-header__left {
+    gap: 14px;
+  }
+
+  .shriramwar-header__right {
+    gap: 6px;
+  }
+
+  .shriramwar-logo-badge {
+    width: 84px;
+    height: 52px;
+    padding: 6px 8px;
+    border-radius: 12px;
+  }
+
+  .shriramwar-wordmark__glasses {
+    width: 44px;
+    height: auto;
+    margin-bottom: 4px;
+  }
+
+  .shriramwar-wordmark__line {
+    display: block;
+    width: 20px;
+  }
+
+  .shriramwar-wordmark__text {
+    font-size: 26px;
+  }
+
+  .shriramwar-util-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .shriramwar-bag-btn {
+    height: 36px;
+    padding-inline: 13px;
+  }
+}
+
+/* Compact desktop / landscape tablet >= 1024px */
+@media (min-width: 1024px) {
+  .shriramwar-menu-btn {
+    display: none;
+  }
+
+  .shriramwar-header__inner {
+    height: 84px;
+    padding-inline: 22px;
+  }
+
+  .shriramwar-header__left {
+    gap: 14px;
+  }
+
+  .shriramwar-logo-badge {
+    width: 98px;
+    height: 60px;
+    padding: 7px 10px;
+    border-radius: 12px;
+  }
+
+  .shriramwar-nav {
+    display: flex;
+    gap: 11px;
+  }
+
+  .shriramwar-nav__link {
+    font-size: 9.5px;
+    letter-spacing: 0.1em;
+  }
+
+  .shriramwar-wordmark {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .shriramwar-wordmark--hero {
+    transform: translate(calc(-50% + 15vw), -50%);
+  }
+
+  .shriramwar-wordmark--centered {
+    transform: translate(-50%, -50%);
+  }
+
+  .shriramwar-wordmark__text {
+    font-size: 26px;
+    letter-spacing: 0.015em;
+  }
+
+  .shriramwar-wordmark__row {
+    gap: 9px;
+  }
+
+  .shriramwar-wordmark__line {
+    width: 18px;
+  }
+}
+
+/* Standard laptop >= 1280px */
+@media (min-width: 1280px) {
+  .shriramwar-header__inner {
+    height: 96px;
+    padding-inline: 30px;
+  }
+
+  .shriramwar-header__left {
+    gap: 20px;
+  }
+
+  .shriramwar-logo-badge {
+    width: 118px;
+    height: 72px;
+    padding: 8px 11px;
+    border-radius: 13px;
+  }
+
+  .shriramwar-nav {
+    gap: 15px;
+  }
+
+  .shriramwar-nav__link {
+    font-size: 10.5px;
+    letter-spacing: 0.11em;
+  }
+
+  .shriramwar-wordmark__glasses {
+    width: 52px;
+    height: auto;
+    margin-bottom: 4px;
+  }
+
+  .shriramwar-wordmark--hero {
+    transform: translate(calc(-50% + 17.5vw), -50%);
+  }
+
+  .shriramwar-wordmark__row {
+    gap: 12px;
+  }
+
+  .shriramwar-wordmark__line {
+    width: 28px;
+  }
+
+  .shriramwar-wordmark__text {
+    font-size: 32px;
+    letter-spacing: 0.02em;
+  }
+
+  .shriramwar-header__right {
+    gap: 8px;
+  }
+}
+
+/* Wide desktop >= 1440px — exact target specs (165x100 badge, 36-40px serif wordmark) */
+@media (min-width: 1440px) {
+  .shriramwar-header__inner {
+    height: 106px;
+    padding-inline: 36px;
+  }
+
+  .shriramwar-header__left {
+    gap: 26px;
+  }
+
+  .shriramwar-logo-badge {
+    width: 136px;
+    height: 82px;
+    padding: 9px 13px;
+    border-radius: 14px;
+  }
+
+  .shriramwar-nav {
+    gap: 18px;
+  }
+
+  .shriramwar-nav__link {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+  }
+
+  .shriramwar-wordmark__glasses {
+    width: 60px;
+    height: auto;
+    margin-bottom: 5px;
+  }
+
+  .shriramwar-wordmark--hero {
+    transform: translate(calc(-50% + 280px), -50%);
+  }
+
+  .shriramwar-wordmark__row {
+    gap: 14px;
+  }
+
+  .shriramwar-wordmark__line {
+    width: 34px;
+  }
+
+  .shriramwar-wordmark__text {
+    font-size: 38px;
+    letter-spacing: 0.02em;
+  }
+}
+
+/* Mega menu dropdown */
+.shriramwar-megamenu {
+  border-top: 1px solid rgba(56, 33, 19, 0.1);
+  background-color: #f6f1e9;
+  box-shadow: 0 14px 30px rgba(33, 23, 16, 0.08);
+}
 }

@@ -34,6 +34,10 @@ function getFrameSize(frame: DrawableFrame): { w: number; h: number } {
 export function ScrollVideoHero() {
   const containerRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const outroWrapRef = useRef<HTMLDivElement>(null);
+  const outroMaskRef = useRef<HTMLSpanElement>(null);
+  const maskCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const lastMaskKeyRef = useRef("");
   const framesRef = useRef<Array<DrawableFrame | null>>(
     Array.from({ length: TOTAL_FRAMES }, () => null)
   );
@@ -190,6 +194,92 @@ export function ScrollVideoHero() {
     };
   }, [drawFrame]);
 
+  // Mask the pure-white outro headline strictly over dark neck/jaw pixels of the live frame
+  const updateOutroMask = useCallback((frameIdx: number) => {
+    const canvas = canvasRef.current;
+    const wrap = outroWrapRef.current;
+    const maskEl = outroMaskRef.current;
+    if (!canvas || !wrap || !maskEl || canvas.width === 0 || canvas.height === 0) {
+      return;
+    }
+
+    const canvasRect = canvas.getBoundingClientRect();
+    const wrapRect = wrap.getBoundingClientRect();
+    if (
+      canvasRect.width === 0 ||
+      canvasRect.height === 0 ||
+      wrapRect.width === 0 ||
+      wrapRect.height === 0
+    ) {
+      return;
+    }
+
+    const relX = wrapRect.left - canvasRect.left;
+    const relY = wrapRect.top - canvasRect.top;
+    const key = `${frameIdx}:${Math.round(wrapRect.width)}x${Math.round(
+      wrapRect.height
+    )}:${Math.round(relX)},${Math.round(relY)}`;
+    if (key === lastMaskKeyRef.current) return;
+
+    const mw = Math.min(360, Math.max(80, Math.round(wrapRect.width * 0.5)));
+    const mh = Math.min(120, Math.max(24, Math.round(wrapRect.height * 0.5)));
+
+    let maskCanvas = maskCanvasRef.current;
+    if (!maskCanvas) {
+      maskCanvas = document.createElement("canvas");
+      maskCanvasRef.current = maskCanvas;
+    }
+    if (maskCanvas.width !== mw || maskCanvas.height !== mh) {
+      maskCanvas.width = mw;
+      maskCanvas.height = mh;
+    }
+
+    const mctx = maskCanvas.getContext("2d", { willReadFrequently: true });
+    if (!mctx) return;
+
+    const scaleX = canvas.width / canvasRect.width;
+    const scaleY = canvas.height / canvasRect.height;
+    const sx = relX * scaleX;
+    const sy = relY * scaleY;
+    const sw = wrapRect.width * scaleX;
+    const sh = wrapRect.height * scaleY;
+
+    try {
+      mctx.clearRect(0, 0, mw, mh);
+      mctx.drawImage(canvas, sx, sy, sw, sh, 0, 0, mw, mh);
+      const imageData = mctx.getImageData(0, 0, mw, mh);
+      const d = imageData.data;
+
+      // Neck shadow lum is ~40-110; warm beige bg/rim is ~145-215
+      const LOW = 126;
+      const HIGH = 146;
+      const RANGE = HIGH - LOW;
+
+      for (let i = 0; i < d.length; i += 4) {
+        const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        let a = 0;
+        if (lum <= LOW) {
+          a = 255;
+        } else if (lum < HIGH) {
+          const t = 1 - (lum - LOW) / RANGE;
+          a = Math.round(t * t * (3 - 2 * t) * 255);
+        }
+        d[i] = 255;
+        d[i + 1] = 255;
+        d[i + 2] = 255;
+        d[i + 3] = a;
+      }
+
+      mctx.putImageData(imageData, 0, 0);
+      const url = `url("${maskCanvas.toDataURL("image/png")}")`;
+      maskEl.style.webkitMaskImage = url;
+      maskEl.style.maskImage = url;
+      lastMaskKeyRef.current = key;
+    } catch {
+      // Leave mask transparent safely if canvas read fails
+    }
+  }, []);
+
   // Delta-time independent silky RAF loop (consistent feel across 60Hz / 120Hz / 144Hz displays)
   useEffect(() => {
     let rafId = 0;
@@ -210,7 +300,13 @@ export function ScrollVideoHero() {
     currentProgressRef.current = initial;
     progressMV.set(initial);
 
-    const onResize = () => drawFrame(currentProgressRef.current);
+    const onResize = () => {
+      lastMaskKeyRef.current = "";
+      drawFrame(currentProgressRef.current);
+      if (currentProgressRef.current >= 0.76) {
+        updateOutroMask(drawnFloatRef.current);
+      }
+    };
 
     const tick = (now: number) => {
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
@@ -236,6 +332,9 @@ export function ScrollVideoHero() {
       if (desiredIdx !== drawnFloatRef.current) {
         if (drawFrame(next)) setCanvasReady(true);
       }
+      if (next >= 0.76) {
+        updateOutroMask(drawnFloatRef.current);
+      }
 
       rafId = requestAnimationFrame(tick);
     };
@@ -247,10 +346,14 @@ export function ScrollVideoHero() {
       cancelAnimationFrame(rafId);
       window.removeEventListener("resize", onResize);
     };
-  }, [drawFrame, progressMV]);
+  }, [drawFrame, progressMV, updateOutroMask]);
 
-  const introOpacity = useTransform(progressMV, [0, 0.18, 0.28], [1, 1, 0]);
-  const introY = useTransform(progressMV, [0, 0.28], [0, -24]);
+  const introOpacity = useTransform(progressMV, [0, 0.16, 0.25], [1, 1, 0]);
+  const introY = useTransform(progressMV, [0, 0.25], [0, -24]);
+
+  const midOpacity = useTransform(progressMV, [0.28, 0.38, 0.62, 0.72], [0, 1, 1, 0]);
+  const midLeftX = useTransform(progressMV, [0.28, 0.4, 0.72], [-22, 0, -14]);
+  const midRightX = useTransform(progressMV, [0.28, 0.4, 0.72], [22, 0, 14]);
 
   const outroOpacity = useTransform(progressMV, [0.78, 0.9, 1], [0, 1, 1]);
   const outroY = useTransform(progressMV, [0.78, 0.92], [20, 0]);
@@ -289,9 +392,9 @@ export function ScrollVideoHero() {
             <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.15em] text-[#1C1917]/80 md:text-[12px]">
               Your vision, your vibe
             </p>
-            <h1 className="font-serif text-[clamp(2.2rem,9.5vw,5.6rem)] font-medium leading-[0.95] tracking-[-0.02em] text-[#1C1917]">
-              Work, scroll, repeat.
-              <span className="block font-normal">Comfortably.</span>
+            <h1 className="font-serif text-[clamp(2.2rem,9.5vw,5.4rem)] font-medium leading-[0.95] tracking-[-0.02em] text-[#1C1917]">
+              Elegance in
+              <span className="block font-normal">every frame.</span>
             </h1>
           </div>
           <div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1C1917] md:text-[12px]">
@@ -305,14 +408,50 @@ export function ScrollVideoHero() {
           </div>
         </motion.div>
 
+        {/* Mid-scroll split beat: "Work, scroll, repeat." (left) & "Comfortably." (right) */}
+        <motion.div
+          style={{ opacity: midOpacity }}
+          className="pointer-events-none absolute inset-0 z-10 mx-auto flex max-w-[1440px] flex-col items-center justify-end gap-1 px-5 pb-16 text-center md:flex-row md:items-center md:justify-between md:px-12 md:pb-0 md:text-left"
+        >
+          <motion.p
+            style={{ x: midLeftX }}
+            className="font-serif text-[clamp(2rem,4vw,3.6rem)] font-medium leading-[1.02] tracking-[-0.02em] text-[#1C1917] md:max-w-[340px]"
+          >
+            Work, scroll, repeat.
+          </motion.p>
+          <motion.p
+            style={{ x: midRightX }}
+            className="font-serif text-[clamp(2rem,4vw,3.6rem)] font-normal leading-[1.02] tracking-[-0.02em] text-[#70401F] md:text-right"
+          >
+            Comfortably.
+          </motion.p>
+        </motion.div>
+
         {/* Closing headline & CTA */}
         <motion.div
           style={{ opacity: outroOpacity, y: outroY }}
           className="absolute inset-x-0 bottom-20 z-20 mx-auto flex max-w-[1440px] flex-col items-center justify-center gap-4 px-5 text-center sm:gap-5 md:bottom-36 md:px-6"
         >
-          <h2 className="font-serif text-[clamp(2.1rem,8.5vw,4.8rem)] font-medium leading-[1] tracking-[-0.02em] text-[#1C1917]">
-            Every face has a frame.
-          </h2>
+          <div ref={outroWrapRef} className="relative inline-block">
+            <h2 className="font-serif text-[clamp(2.1rem,8.5vw,4.8rem)] font-medium leading-[1] tracking-[-0.02em] text-[#1C1917]">
+              Every face has a frame.
+            </h2>
+            <span
+              ref={outroMaskRef}
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 font-serif text-[clamp(2.1rem,8.5vw,4.8rem)] font-medium leading-[1] tracking-[-0.02em] text-white"
+              style={{
+                WebkitMaskImage: "linear-gradient(transparent, transparent)",
+                maskImage: "linear-gradient(transparent, transparent)",
+                WebkitMaskSize: "100% 100%",
+                maskSize: "100% 100%",
+                WebkitMaskRepeat: "no-repeat",
+                maskRepeat: "no-repeat",
+              }}
+            >
+              Every face has a frame.
+            </span>
+          </div>
           <Link
             href="/collections"
             className="group inline-flex items-center gap-3 bg-[#1C1917] px-7 py-3.5 text-[11px] font-semibold uppercase tracking-[0.15em] text-white transition-colors hover:bg-[#3a332d] md:px-8 md:py-4 md:text-[12px]"

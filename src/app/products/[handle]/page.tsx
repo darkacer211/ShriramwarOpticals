@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ProductCard } from "@/components/ProductCard";
 import { ProductDetailClient } from "@/components/ProductDetailClient";
-import { getProductByHandle, getProducts } from "@/lib/shopify";
+import {
+  getLensPricingConfig,
+  getProductByHandle,
+  getProducts,
+} from "@/lib/shopify";
 
 export async function generateMetadata({
   params,
@@ -24,9 +28,10 @@ export default async function ProductDetailPage({
   params: Promise<{ handle: string }>;
 }) {
   const { handle } = await params;
-  const [product, allProducts] = await Promise.all([
+  const [product, allProducts, lensPricing] = await Promise.all([
     getProductByHandle(handle),
     getProducts({ first: 6 }),
+    getLensPricingConfig(),
   ]);
 
   if (!product) notFound();
@@ -37,7 +42,7 @@ export default async function ProductDetailPage({
 
   return (
     <div className="pb-28">
-      <ProductDetailClient product={product} />
+      <ProductDetailClient product={product} lensPricing={lensPricing} />
 
       {/* Related Frames */}
       {related.length > 0 && (

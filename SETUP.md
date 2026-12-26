@@ -64,7 +64,48 @@ The storefront automatically reads these optional product metafields (namespace 
 
 ---
 
-## 4. Customizing Your Brand
+## 4. Shopify-Controlled Lens Rates & Combinations
+
+You can update every lens price, enable/disable options, set compatibility rules, add combo bundle discounts, and adjust high-power surcharges directly in **Shopify Admin** with zero code changes:
+
+1. Go to **Settings → Custom data → Metaobjects → Add definition**.
+2. Name it **`Lens Pricing Config`** with **Type**: `lens_pricing_config` (turn on **Storefront API access**).
+3. Add one field:
+   - Name: `Config JSON`
+   - Key: `config_json`
+   - Type: **JSON**
+4. Go to **Content → Metaobjects → Lens Pricing Config → Add entry** and paste a JSON config matching `src/lib/shopify/lens-pricing.ts`:
+
+```json
+{
+  "currencyCode": "INR",
+  "options": [
+    { "key": "CR 39", "label": "CR 39", "axis": "material", "priceInr": 0, "enabled": true },
+    { "key": "Polycarbonate", "label": "Polycarbonate", "axis": "material", "priceInr": 600, "enabled": true },
+    { "key": "Glass", "label": "Glass", "axis": "material", "priceInr": 800, "enabled": true, "incompatibleWith": ["Progressive", "Office Lens"] },
+    { "key": "Unifocal", "label": "Unifocal", "axis": "design", "priceInr": 500, "enabled": true },
+    { "key": "\"D\" Bifocal", "label": "\"D\" Bifocal", "axis": "design", "priceInr": 1200, "enabled": true },
+    { "key": "Kryptok", "label": "Kryptok", "axis": "design", "priceInr": 1400, "enabled": true },
+    { "key": "Progressive", "label": "Progressive", "axis": "design", "priceInr": 2800, "enabled": true, "incompatibleWith": ["Glass"] },
+    { "key": "Office Lens", "label": "Office Lens", "axis": "design", "priceInr": 2200, "enabled": true, "incompatibleWith": ["Glass"] },
+    { "key": "ARC", "label": "ARC", "axis": "coating", "priceInr": 500, "enabled": true },
+    { "key": "Tint", "label": "Tint", "axis": "coating", "priceInr": 400, "enabled": true, "incompatibleWith": ["Photochromic"] },
+    { "key": "Photochromic", "label": "Photochromic", "axis": "coating", "priceInr": 1800, "enabled": true, "incompatibleWith": ["Tint", "Polarised"] },
+    { "key": "Polarised", "label": "Polarised", "axis": "coating", "priceInr": 1600, "enabled": true, "incompatibleWith": ["Photochromic"] }
+  ],
+  "comboOverrides": [
+    { "comboKey": "ARC+Photochromic+Progressive", "label": "Progressive + Photochromic + ARC Bundle", "overridePriceInr": 4600 },
+    { "comboKey": "ARC+Polarised+Unifocal", "label": "Unifocal + Polarised + ARC Sun Bundle", "overridePriceInr": 2300 }
+  ],
+  "highPower": { "enabled": true, "sphThreshold": 4.0, "cylThreshold": 2.0, "surchargeInr": 800 }
+}
+```
+
+Whenever you save the entry in Shopify Admin, the storefront picks up your updated prices and rules automatically within 60 seconds (or immediately via `POST /api/revalidate`).
+
+---
+
+## 5. Customizing Your Brand
 
 - Brand name, tagline, nav links, email, currency fallback: **`src/lib/site.ts`**
 - Theme colors & fonts: **`src/app/globals.css`** and **`src/app/layout.tsx`**

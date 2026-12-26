@@ -167,6 +167,22 @@ export const SEARCH_PRODUCTS_QUERY = /* GraphQL */ `
   ${PRODUCT_FRAGMENT}
 `;
 
+export const GET_LENS_PRICING_QUERY = /* GraphQL */ `
+  query GetLensPricingConfig {
+    metaobjects(type: "lens_pricing_config", first: 1) {
+      edges {
+        node {
+          handle
+          fields {
+            key
+            value
+          }
+        }
+      }
+    }
+  }
+`;
+
 export const GET_CART_QUERY = /* GraphQL */ `
   query GetCart($cartId: ID!) {
     cart(id: $cartId) {
